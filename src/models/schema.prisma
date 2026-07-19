@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  user_id    String        @id
+  password   String // bcrypt 해시값만 저장 (평문 저장 금지)
+  bio        String        @default("") // 마이페이지 소개글
+  status     String        @default("active") // active, dormant(신고 누적 휴면)
+  products   Product[]
+  reports    Report[]
+  messages   ChatMessage[]
+  created_at DateTime      @default(now())
+}
+
+model Product {
+  product_id  String   @id @default(uuid())
+  seller_id   String
+  title       String
+  description String   @default("")
+  price       Int
+  image_url   String? // 업로드된 상품 사진 경로
+  status      String   @default("active") // active, blocked(신고 누적), deleted(소프트 삭제)
+  seller      User     @relation(fields: [seller_id], references: [user_id])
+  created_at  DateTime @default(now())
+}
+
+model ChatRoom {
+  room_id    String        @id
+  type       String // global(전체 채팅), direct(1:1 채팅)
+  user_a     String? // direct 방 참여자 (정렬 순서 고정)
+  user_b     String?
+  messages   ChatMessage[]
+  created_at DateTime      @default(now())
+}
+
+model ChatMessage {
+  message_id String   @id @default(uuid())
+  room_id    String
+  sender_id  String
+  content    String
+  room       ChatRoom @relation(fields: [room_id], references: [room_id])
+  sender     User     @relation(fields: [sender_id], references: [user_id])
+  created_at DateTime @default(now())
+}
+
+model Report {
+  report_id   String   @id @default(uuid())
+  reporter_id String
+  target_type String // user, product
+  target_id   String
+  reason      String
+  reporter    User     @relation(fields: [reporter_id], references: [user_id])
+  created_at  DateTime @default(now())
+
+  // 동일 사용자가 같은 대상을 중복 신고하여 제재를 조작하는 것을 방지
+  @@unique([reporter_id, target_type, target_id])
+}
