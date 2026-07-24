@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { ChatMessage, ChatRoom, apiMessages, apiRooms, getMyId } from '../api';
 import { getSocket } from '../socket';
+import { avatarColor, formatClock } from '../lib/format';
 
 // 1:1 방 이름을 "상대방 아이디"로 표시
 const roomLabel = (room: ChatRoom, myId: string) =>
@@ -16,9 +17,9 @@ export default function ChatPage() {
   const initialRoom = (location.state as { room_id?: string } | null)?.room_id ?? 'global';
 
   const myId = getMyId() ?? '';
-  const [rooms, setRooms] = useState<ChatRoom[]>([]);
+  const [rooms, setRooms] = useState<ChatRoom[] | null>(null);
   const [current, setCurrent] = useState<string>(initialRoom);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [messages, setMessages] = useState<ChatMessage[] | null>(null);
   const [input, setInput] = useState('');
   const [error, setError] = useState('');
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -35,7 +36,7 @@ export default function ChatPage() {
     const socket = getSocket();
     const onMessage = (m: ChatMessage) => {
       if (m.room_id === currentRef.current) {
-        setMessages((prev) => [...prev, m]);
+        setMessages((prev) => [...(prev ?? []), m]);
       }
     };
     const onError = (e: { message: string }) => setError(e.message);
@@ -50,6 +51,7 @@ export default function ChatPage() {
   // 방 변경 시: join + 이전 메시지 로드
   useEffect(() => {
     setError('');
+    setMessages(null);
     const socket = getSocket();
     socket.emit('room:join', current);
     apiMessages(current)
@@ -75,29 +77,66 @@ export default function ChatPage() {
   return (
     <>
       <h1>채팅</h1>
-      {error && <div className="error" style={{ marginBottom: 8 }}>{error}</div>}
+      {error && <div className="error" style={{ marginBottom: 12 }}>⚠ {error}</div>}
       <div className="chat-layout">
         <div className="chat-rooms">
-          {rooms.map((r) => (
-            <div
-              key={r.room_id}
-              className={`room ${current === r.room_id ? 'active' : ''}`}
-              onClick={() => setCurrent(r.room_id)}
-            >
-              {r.type === 'global' ? '💬 전체 채팅' : `👤 ${roomLabel(r, myId)}`}
+          {!rooms && (
+            <div className="stack" style={{ gap: 6, padding: 6 }}>
+              <div className="skeleton" style={{ height: 42 }} />
+              <div className="skeleton" style={{ height: 42 }} />
             </div>
-          ))}
+          )}
+          {rooms?.map((r) => {
+            const label = r.type === 'global' ? '전체 채팅' : roomLabel(r, myId);
+            const isGlobal = r.type === 'global';
+            return (
+              <div
+                key={r.room_id}
+                className={`room ${current === r.room_id ? 'active' : ''}`}
+                onClick={() => setCurrent(r.room_id)}
+              >
+                <span
+                  className="room-icon"
+                  style={isGlobal ? undefined : { background: avatarColor(label), color: '#fff' }}
+                >
+                  {isGlobal ? '💬' : label.slice(0, 1).toUpperCase()}
+                </span>
+                <span className="room-name">{label}</span>
+              </div>
+            );
+          })}
         </div>
         <div className="chat-main">
-          <div className="chat-msgs">
-            {messages.map((m) => (
-              <div key={m.message_id} className={`msg ${m.sender_id === myId ? 'mine' : ''}`}>
-                <div className="sender">{m.sender_id}</div>
-                {m.content}
-              </div>
-            ))}
-            <div ref={bottomRef} />
-          </div>
+          {!messages ? (
+            <div className="loading"><div className="spinner" /></div>
+          ) : messages.length === 0 ? (
+            <div className="chat-empty">아직 메시지가 없습니다. 첫 메시지를 보내보세요.</div>
+          ) : (
+            <div className="chat-msgs">
+              {messages.map((m, i) => {
+                const mine = m.sender_id === myId;
+                const grouped = i > 0 && messages[i - 1]!.sender_id === m.sender_id;
+                return (
+                  <div key={m.message_id} className={`msg-row ${mine ? 'mine' : ''} ${grouped ? 'grouped' : ''}`}>
+                    {!mine && (
+                      <div
+                        className={`msg-avatar ${grouped ? 'hidden' : ''}`}
+                        style={{ background: avatarColor(m.sender_id) }}
+                      >
+                        {m.sender_id.slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="msg-col">
+                      {!mine && !grouped && <div className="sender">{m.sender_id}</div>}
+                      <div className="msg">{m.content}</div>
+                      <div className="msg-time">{formatClock(m.created_at)}</div>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={bottomRef} />
+            </div>
+          )}
           <form className="chat-input" onSubmit={send}>
             <input
               value={input}

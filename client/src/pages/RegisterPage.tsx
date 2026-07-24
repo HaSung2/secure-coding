@@ -1,6 +1,7 @@
 import { FormEvent, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { apiRegister } from '../api';
+import { toast } from '../lib/toast';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -8,6 +9,7 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -25,27 +27,35 @@ export default function RegisterPage() {
       setError('비밀번호 확인이 일치하지 않습니다.');
       return;
     }
+    setSubmitting(true);
     try {
       await apiRegister(userId, password);
-      alert('회원가입이 완료되었습니다. 로그인해주세요.');
+      toast.success('회원가입이 완료되었습니다. 로그인해주세요.');
       navigate('/login');
     } catch (err) {
       setError(err instanceof Error ? err.message : '회원가입에 실패했습니다.');
+      setSubmitting(false);
     }
   };
 
   return (
-    <div className="card" style={{ maxWidth: 420, margin: '40px auto' }}>
+    <div className="card auth-card">
       <h1>회원가입</h1>
       <form className="form" onSubmit={submit}>
         <label>아이디 (영문/숫자/밑줄 4~20자)</label>
-        <input value={userId} onChange={(e) => setUserId(e.target.value)} autoComplete="username" required />
+        <input value={userId} onChange={(e) => setUserId(e.target.value)} autoComplete="username" required autoFocus />
         <label>비밀번호 (영문+숫자 포함 8자 이상)</label>
         <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
         <label>비밀번호 확인</label>
         <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
-        {error && <div className="error">{error}</div>}
-        <button type="submit">가입하기</button>
+        {error && <div className="error">⚠ {error}</div>}
+        <button type="submit" disabled={submitting} style={{ marginTop: 14 }}>
+          {submitting && <span className="spinner-sm" />}
+          가입하기
+        </button>
+        <div className="helper-text" style={{ textAlign: 'center' }}>
+          이미 계정이 있나요? <Link to="/login">로그인</Link>
+        </div>
       </form>
     </div>
   );

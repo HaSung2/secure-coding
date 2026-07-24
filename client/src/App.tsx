@@ -1,7 +1,9 @@
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
+import { NavLink, Navigate, Route, Routes, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { clearSession, getMyId, getToken } from './api';
 import { closeSocket } from './socket';
+import ToastHost from './components/ToastHost';
+import ConfirmHost from './components/ConfirmHost';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import ProductListPage from './pages/ProductListPage';
@@ -13,6 +15,9 @@ import ChatPage from './pages/ChatPage';
 // 로그인이 필요한 페이지 래퍼
 const Private = ({ children }: { children: JSX.Element }) =>
   getToken() ? children : <Navigate to="/login" replace />;
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  `link${isActive ? ' active' : ''}`;
 
 export default function App() {
   const navigate = useNavigate();
@@ -32,21 +37,24 @@ export default function App() {
   return (
     <>
       <nav className="nav">
-        <Link to="/" className="logo">🥕 Tiny 중고마켓</Link>
-        <Link to="/" className="link">상품</Link>
-        {myId && <Link to="/products/new" className="link">판매하기</Link>}
-        {myId && <Link to="/chat" className="link">채팅</Link>}
-        {myId && <Link to="/me" className="link">마이페이지</Link>}
+        <NavLink to="/" className="logo" end>
+          <span className="logo-mark">🥕</span>
+          Tiny 중고마켓
+        </NavLink>
+        <NavLink to="/" className={navLinkClass} end>상품</NavLink>
+        {myId && <NavLink to="/products/new" className={navLinkClass}>판매하기</NavLink>}
+        {myId && <NavLink to="/chat" className={navLinkClass}>채팅</NavLink>}
+        {myId && <NavLink to="/me" className={navLinkClass}>마이페이지</NavLink>}
         <div className="spacer" />
         {myId ? (
           <>
-            <span className="me">{myId} 님</span>
+            <span className="me"><b>{myId}</b> 님</span>
             <button className="secondary sm" onClick={logout}>로그아웃</button>
           </>
         ) : (
           <>
-            <Link to="/login" className="link">로그인</Link>
-            <Link to="/register" className="link">회원가입</Link>
+            <NavLink to="/login" className={navLinkClass}>로그인</NavLink>
+            <NavLink to="/register" className={navLinkClass}>회원가입</NavLink>
           </>
         )}
       </nav>
@@ -63,6 +71,8 @@ export default function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </div>
+      <ToastHost />
+      <ConfirmHost />
     </>
   );
 }
