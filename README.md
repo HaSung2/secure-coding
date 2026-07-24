@@ -3,6 +3,8 @@
 시큐어 코딩을 적용한 중고거래 플랫폼입니다.
 회원 관리, 상품 등록/조회/관리, 전체·1:1 실시간 채팅, 신고 및 자동 제재 기능을 제공합니다.
 
+> 📄 요구사항 분석/설계/구현/테스팅/보안 약점 분석을 담은 상세 보고서: [docs/Secure_coding_report.md](docs/Secure_coding_report.md) ([PDF](docs/Secure_coding_report.pdf))
+
 ## 기술 스택
 
 | 구분 | 기술 |
